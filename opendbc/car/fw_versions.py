@@ -164,6 +164,13 @@ def match_fw_to_car(fw_versions: list[CarParams.CarFw], vin: str, allow_exact: b
       if not exact_match and not len(matches) and config.match_fw_to_car_fuzzy is not None:
         matches |= config.match_fw_to_car_fuzzy(fw_versions_dict, vin, VERSIONS[brand])
 
+    # An ambiguous exact result can be narrowed only by an agreeing fuzzy result.
+    if exact_match and len(matches) > 1 and allow_fuzzy:
+      _, fuzzy_matches = match_fw_to_car(fw_versions, vin, allow_exact=False, allow_fuzzy=True, log=log)
+      narrowed = matches & fuzzy_matches
+      if len(narrowed) == 1:
+        return False, narrowed
+
     if len(matches):
       return exact_match, matches
 
